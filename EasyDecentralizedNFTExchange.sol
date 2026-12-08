@@ -15,6 +15,9 @@ contract Exchange{
     address public collection;
     address public ExchangeOwner;
 
+    uint256 public feeRate; // 2.5%
+    uint256 public constant FEE_BASE = 10000;
+
     mapping(uint=>uint) public sellinfo;//nft id => price
     mapping(uint=>bool) public sellflag;//nft id => flag
     mapping(uint=>address) public seller;//nft id => seller address
@@ -26,9 +29,10 @@ contract Exchange{
 
     event cancelEvent(uint indexed nftid,address indexed user);
 
-    constructor(address c) {
+    constructor(address c,uint fr) {
         collection = c;
         ExchangeOwner = msg.sender;
+        feeRate = fr;
     }
 
     function sell(uint256 tokenId, uint price) public {
@@ -53,13 +57,22 @@ contract Exchange{
         address selleruser = seller[tokenId];
         uint price = sellinfo[tokenId];
 
+        // 手数料計算
+        uint256 fee = price * feeRate / FEE_BASE;
+        uint256 sellerAmount = price - fee;
+
         sellflag[tokenId] = false;
         sellinfo[tokenId] = 0;
         seller[tokenId] = address(0);
 
         IERC721(collection).transferFrom(selleruser,msg.sender,tokenId);
+
+        if (fee > 0) {
+            (bool feeSuccess, ) = ExchangeOwner.call{value: fee}("");
+            require(feeSuccess);
+        }
         
-        (bool success, ) = selleruser.call{value: price}("");
+        (bool success, ) = selleruser.call{value: sellerAmount}("");
         require(success);
 
         emit buyEvent(tokenId,msg.sender,price);
@@ -78,9 +91,9 @@ contract Exchange{
 
     }
 
-    function blacklistSet(uint256 tokenId) public {
+    function blacklistSet(uint256 tokenId,bool fl) public {
         require(msg.sender ==  ExchangeOwner);
-        blacklist[tokenId] = true;
+        blacklist[tokenId] = fl;
 
     }
 
@@ -89,6 +102,13 @@ contract Exchange{
         require(NewOwner != address(0));
         ExchangeOwner = NewOwner;
 
+    }
+
+    function changeFeeRate(uint newFeeRate) public {
+        require(msg.sender ==  ExchangeOwner);
+        require(newFeeRate <= 9000);
+        feeRate = newFeeRate;
+    
     }
 
 }
