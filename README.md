@@ -1,7 +1,5 @@
 # EasyDecentralizedNFTExchange
 
-## English
-
 A simple, non-custodial decentralized NFT marketplace for ERC-721 collections, written in Solidity.
 
 ### Features
