@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL v3
 //Easy Decentralized NFT Exchange
+//Aiming to achieve both decentralization and practicality.
 /// Copyright (c) 2026 _zero
 pragma solidity ^0.8.24;
 
@@ -15,10 +16,11 @@ contract Exchange{
     address public collection;
     address public ExchangeOwner;
 
-    uint256 public feeRate; // 2.5%
+    uint256 public feeRate; //feeRate <= 30%
     uint256 public constant FEE_BASE = 10000;
 
     mapping(uint=>uint) public sellinfo;//nft id => price
+    mapping(uint => uint) public pegfee;//nft id => peg fee rate
     mapping(uint=>bool) public sellflag;//nft id => flag
     mapping(uint=>address) public seller;//nft id => seller address
     mapping(uint => bool) public blacklist;//nft id => flag
@@ -30,6 +32,8 @@ contract Exchange{
     event cancelEvent(uint indexed nftid,address indexed user);
 
     constructor(address c,uint fr) {
+        require(fr <= 3000);
+        require(c != address(0));
         collection = c;
         ExchangeOwner = msg.sender;
         feeRate = fr;
@@ -37,12 +41,13 @@ contract Exchange{
 
     function sell(uint256 tokenId, uint price) public {
         require(msg.sender == IERC721(collection).ownerOf(tokenId));
-        require( IERC721(collection).getApproved(tokenId) == address(this));
+        require(IERC721(collection).getApproved(tokenId) == address(this));
         require(blacklist[tokenId] == false);
 
         sellinfo[tokenId] = price;
         sellflag[tokenId] = true;
         seller[tokenId] = msg.sender;
+        pegfee[tokenId] = feeRate;
 
         emit sellEvent(tokenId,msg.sender,price);
     }
@@ -57,13 +62,16 @@ contract Exchange{
         address selleruser = seller[tokenId];
         uint price = sellinfo[tokenId];
 
-        // 手数料計算
-        uint256 fee = price * feeRate / FEE_BASE;
+        // fee calculate
+        uint pfr = pegfee[tokenId];
+        uint256 fee = price * pfr / FEE_BASE;
         uint256 sellerAmount = price - fee;
 
         sellflag[tokenId] = false;
         sellinfo[tokenId] = 0;
         seller[tokenId] = address(0);
+        pegfee[tokenId] = 0;
+        
 
         IERC721(collection).transferFrom(selleruser,msg.sender,tokenId);
 
@@ -86,6 +94,7 @@ contract Exchange{
         sellflag[tokenId] = false;
         sellinfo[tokenId] = 0;
         seller[tokenId] = address(0);
+        pegfee[tokenId] = 0;
 
         emit cancelEvent(tokenId,msg.sender);
 
@@ -106,7 +115,7 @@ contract Exchange{
 
     function changeFeeRate(uint newFeeRate) public {
         require(msg.sender ==  ExchangeOwner);
-        require(newFeeRate <= 9000);
+        require(newFeeRate <= 3000);
         feeRate = newFeeRate;
     
     }
