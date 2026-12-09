@@ -25,10 +25,16 @@ contract erc8048NFT is ERC721URIStorage,Ownable {
         uint256 tokenId = _nextTokenId++;
         _mint(msg.sender, tokenId);
 
-        bytes memory temp = bytes(string.concat('{"image":"onchain:image/svg+xml?key=svg"}'));
-        
+        bytes memory temp = bytes('{"name":"onchain:?key=name","description":"onchain:?key=desc","image":"onchain:image/svg+xml?key=svg"}');
+                
             metadatas[tokenId]["metadata_uri"] = temp;
             emit MetadataSet(tokenId, "metadata_uri", "metadata_uri", temp);
+
+            metadatas[tokenId]["name"] = bytes("sample");
+            emit MetadataSet(tokenId, "name", "name", bytes("sample"));
+
+            metadatas[tokenId]["desc"] = bytes("sample");
+            emit MetadataSet(tokenId, "desc", "desc", bytes("sample"));
 
             _setTokenURI(tokenId, "onchain:application/json?key=metadata_uri");
             
