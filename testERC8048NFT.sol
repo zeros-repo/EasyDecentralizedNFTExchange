@@ -15,7 +15,7 @@ contract erc8048NFT is ERC721URIStorage,Ownable {
     
     mapping(uint => mapping(string =>bytes)) private metadatas;
 
-    mapping(uint => bool) public nftdatalock;
+    
 
     event MetadataSet(uint256 indexed tokenId, string indexed indexedKey, string key, bytes value);
 
@@ -27,16 +27,18 @@ contract erc8048NFT is ERC721URIStorage,Ownable {
 
         bytes memory temp = bytes('{"name":"onchain:?key=name","description":"onchain:?key=desc","image":"onchain:image/svg+xml?key=svg"}');
                 
-            metadatas[tokenId]["metadata_uri"] = temp;
-            emit MetadataSet(tokenId, "metadata_uri", "metadata_uri", temp);
+        metadatas[tokenId]["metadata_uri"] = temp;
+        emit MetadataSet(tokenId, "metadata_uri", "metadata_uri", temp);
 
-            metadatas[tokenId]["name"] = bytes("sample");
-            emit MetadataSet(tokenId, "name", "name", bytes("sample"));
+        bytes memory temp2 = bytes(string.concat("sample",Strings.toString(tokenId)));
 
-            metadatas[tokenId]["desc"] = bytes("sample");
-            emit MetadataSet(tokenId, "desc", "desc", bytes("sample"));
+        metadatas[tokenId]["name"] = temp2;
+        emit MetadataSet(tokenId, "name", "name", temp2);
 
-            _setTokenURI(tokenId, "onchain:application/json?key=metadata_uri");
+        metadatas[tokenId]["desc"] = temp2;
+        emit MetadataSet(tokenId, "desc", "desc", temp2);
+
+        _setTokenURI(tokenId, "onchain:application/json?key=metadata_uri");
             
         return tokenId;
     }
