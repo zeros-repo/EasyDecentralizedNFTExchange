@@ -133,12 +133,12 @@ contract ExchangeCreator {
 
     mapping(Exchange=>bool) public created;
 
-    event createEvent(address indexed creator,Exchange indexed exadd);
+    event createEvent(address indexed creator,Exchange indexed exadd,address indexed collection,uint256 feeRate);
 
    function Create(address cadd,uint frnum) public returns (Exchange tokenAddress){
         Exchange temp = new Exchange(cadd,msg.sender,frnum);
         created[temp] = true;
-        emit createEvent(msg.sender,temp);
+        emit createEvent(msg.sender,temp,cadd,frnum);
         return temp;
     }
 
