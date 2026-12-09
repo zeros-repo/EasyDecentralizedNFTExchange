@@ -32,11 +32,12 @@ contract Exchange{
 
     event cancelEvent(uint indexed nftid,address indexed user);
 
-    constructor(address c,uint fr) {
+    constructor(address c,address eo,uint fr) {
         require(fr <= 3000);
         require(c != address(0));
+        require(eo != address(0));
         collection = c;
-        ExchangeOwner = msg.sender;
+        ExchangeOwner = eo;
         feeRate = fr;
     }
 
@@ -114,6 +115,23 @@ contract Exchange{
         require(NewOwner != address(0));
         ExchangeOwner = NewOwner;
 
+    }
+
+}
+
+
+
+contract ExchangeCreator {
+
+    mapping(Exchange=>bool) public created;
+
+    event createEvent(address indexed creator,Exchange indexed exadd);
+
+   function Create(address cadd,uint frnum) public returns (Exchange tokenAddress){
+        Exchange temp = new Exchange(cadd,msg.sender,frnum);
+        created[temp] = true;
+        emit createEvent(msg.sender,temp);
+        return temp;
     }
 
 }
