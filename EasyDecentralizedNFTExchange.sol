@@ -20,6 +20,7 @@ contract Exchange{
     uint256 public constant FEE_BASE = 10000;
 
     bool private locked;
+    bool public ExchangeLock;
 
     mapping(uint=>uint) public sellinfo;//nft id => price
     mapping(uint=>bool) public sellflag;//nft id => flag
@@ -52,6 +53,7 @@ contract Exchange{
         require(msg.sender == IERC721(collection).ownerOf(tokenId));
         require(IERC721(collection).getApproved(tokenId) == address(this));
         require(blacklist[tokenId] == false);
+        require(ExchangeLock == false);
 
         sellinfo[tokenId] = price;
         sellflag[tokenId] = true;
@@ -66,6 +68,7 @@ contract Exchange{
         require(blacklist[tokenId] == false);
         require(seller[tokenId] == IERC721(collection).ownerOf(tokenId));
         require(IERC721(collection).getApproved(tokenId) == address(this));
+        require(ExchangeLock == false);
 
         address selleruser = seller[tokenId];
         uint price = sellinfo[tokenId];
@@ -108,6 +111,11 @@ contract Exchange{
         require(msg.sender ==  ExchangeOwner);
         blacklist[tokenId] = fl;
 
+    }
+
+    function ExchangeFlag(bool fl) public {
+        require(msg.sender ==  ExchangeOwner);
+        ExchangeLock = fl;
     }
 
     function changeOwner(address NewOwner) public {
