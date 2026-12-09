@@ -19,8 +19,9 @@ contract Exchange{
     uint256 public feeRate; //feeRate <= 30%
     uint256 public constant FEE_BASE = 10000;
 
+    bool private locked;
+
     mapping(uint=>uint) public sellinfo;//nft id => price
-    mapping(uint => uint) public pegfee;//nft id => peg fee rate
     mapping(uint=>bool) public sellflag;//nft id => flag
     mapping(uint=>address) public seller;//nft id => seller address
     mapping(uint => bool) public blacklist;//nft id => flag
@@ -39,7 +40,14 @@ contract Exchange{
         feeRate = fr;
     }
 
-    function sell(uint256 tokenId, uint price) public {
+    modifier nonReentrant() {
+        require(locked == false);
+        locked = true;
+        _;
+        locked = false;
+    }
+
+    function sell(uint256 tokenId, uint price) public nonReentrant {
         require(msg.sender == IERC721(collection).ownerOf(tokenId));
         require(IERC721(collection).getApproved(tokenId) == address(this));
         require(blacklist[tokenId] == false);
@@ -47,12 +55,11 @@ contract Exchange{
         sellinfo[tokenId] = price;
         sellflag[tokenId] = true;
         seller[tokenId] = msg.sender;
-        pegfee[tokenId] = feeRate;
 
         emit sellEvent(tokenId,msg.sender,price);
     }
 
-    function buy(uint256 tokenId) public payable {
+    function buy(uint256 tokenId) public nonReentrant payable {
         require(sellflag[tokenId] == true);
         require(msg.value == sellinfo[tokenId]);
         require(blacklist[tokenId] == false);
@@ -63,15 +70,12 @@ contract Exchange{
         uint price = sellinfo[tokenId];
 
         // fee calculate
-        uint pfr = pegfee[tokenId];
-        uint256 fee = price * pfr / FEE_BASE;
+        uint256 fee = price * feeRate / FEE_BASE;
         uint256 sellerAmount = price - fee;
 
         sellflag[tokenId] = false;
         sellinfo[tokenId] = 0;
         seller[tokenId] = address(0);
-        pegfee[tokenId] = 0;
-        
 
         IERC721(collection).transferFrom(selleruser,msg.sender,tokenId);
 
@@ -87,15 +91,14 @@ contract Exchange{
 
     }
 
-    function cancel(uint256 tokenId) public {
+    function cancel(uint256 tokenId) public nonReentrant {
         require(sellflag[tokenId] == true);
         require(msg.sender ==  seller[tokenId]);
 
         sellflag[tokenId] = false;
         sellinfo[tokenId] = 0;
         seller[tokenId] = address(0);
-        pegfee[tokenId] = 0;
-
+        
         emit cancelEvent(tokenId,msg.sender);
 
     }
@@ -111,13 +114,6 @@ contract Exchange{
         require(NewOwner != address(0));
         ExchangeOwner = NewOwner;
 
-    }
-
-    function changeFeeRate(uint newFeeRate) public {
-        require(msg.sender ==  ExchangeOwner);
-        require(newFeeRate <= 3000);
-        feeRate = newFeeRate;
-    
     }
 
 }
